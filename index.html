@@ -100,7 +100,7 @@ ul.list li.todo{flex-wrap:wrap;align-items:center;padding:14px 0}.todo .g{flex:1
 .name{border:0;background:none;padding:2px 0;font-weight:700;font-size:17px;text-align:left}
 .two-btn{display:flex;gap:8px;flex:0 1 auto}.btn.yes{background:var(--pri2);border-color:#cbbcfa;color:#4d32ad}
 .chips{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;max-width:360px}.chip{border:1px solid var(--edge);background:#fff;border-radius:22px;padding:8px 4px;min-height:44px;font-weight:600;font-size:15px}.chip[aria-pressed=true]{background:var(--pri);border-color:var(--pri);color:#fff}
-.wk{display:flex;align-items:center;gap:8px;font-weight:400;font-size:15px;margin-top:4px}.wk input{width:90px;font-size:16px;border:1px solid var(--edge);border-radius:9px;padding:9px 11px;min-height:44px}
+.wk{overflow-wrap:normal;display:flex;align-items:center;gap:8px;font-weight:400;font-size:15px;margin-top:4px}.wk input{width:90px;font-size:16px;border:1px solid var(--edge);border-radius:9px;padding:9px 11px;min-height:44px}
 fieldset{border:0;margin:14px 0 0;padding:0;min-width:0}legend{font-weight:700;padding:0;margin-bottom:8px}
 .picks{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(138px,1fr))}dialog:focus{outline:none}.pick{position:relative;cursor:pointer}.pick input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0}.pick span{display:block;border:1px solid var(--edge);border-radius:10px;padding:10px 14px;min-height:44px;font-weight:600}
 .pick input:checked+span{border-color:var(--pri);background:var(--pri);color:#fff}.pick input:focus-visible+span{outline:3px solid #9a80ee;outline-offset:2px}
@@ -140,6 +140,8 @@ fieldset:first-of-type .picks{grid-template-columns:1fr}
 .tx{flex:1;min-width:0;font-size:16px;border:1px solid var(--edge);border-radius:12px;padding:8px 10px;min-height:44px;margin:5px 0;background:#fff}.mini{flex:none;width:42px;height:44px;border:0;border-radius:12px;background:var(--pri2);color:#4d32ad;font-size:13px}.mini:disabled{opacity:.35;cursor:not-allowed}.mini.del{background:var(--badbg);color:var(--bad)}
 .addt{display:flex;gap:8px;margin-bottom:12px}.addt input{flex:1;min-width:0;font-size:16px;border:1px solid var(--edge);border-radius:16px;padding:9px 14px;min-height:46px;background:#fff}.addt .btn{flex:none}.none{padding:8px 0 14px}
 .late{background:var(--warnbg);color:var(--warn);border-radius:16px;padding:12px 14px;margin-bottom:10px;display:grid;gap:10px}.late .btn{color:var(--ink)}.picks.one{grid-template-columns:1fr}.pick small{font-size:13px;opacity:.8}
+.banner.v{background:var(--pri2);color:var(--ink)}
+.up{border-top:1px solid var(--line);padding:12px 0}.up label{display:flex;gap:12px;align-items:center;min-height:44px;cursor:pointer;position:relative}.up label input{position:absolute;opacity:0;width:26px;height:26px;margin:0}.up label input:checked+.box{background:var(--pri);border-color:var(--pri)}.up label input:checked+.box::after{content:"";width:6px;height:11px;border:solid #fff;border-width:0 2.5px 2.5px 0;transform:rotate(45deg) translate(-1px,-1px)}.up label input:focus-visible+.box{outline:3px solid #9a80ee;outline-offset:2px}.up>p,.up>details{margin-left:38px}
 </style>
 </head>
 <body>
@@ -158,7 +160,7 @@ const isSem = p => p.type === 'sem1' || p.type === 'sem2';
 const isSeason = p => p.type === 'summer' || p.type === 'winter';
 const isCourse = it => it.kind === '과목';
 const RANK = { req: 0, core: 1, opt: 2 };
-const IMP = { req: '졸업 필수', core: '취업 핵심', opt: '선택' };
+const IMP = { req: '졸업 필수', core: '꼭 챙길 일', opt: '선택' };
 const CAUSES = { time: '시간이 부족', hard: '너무 어려움', clash: '일정이 겹침', will: '하기 싫거나 필요 없어짐', ext: '아픔·집안일 같은 사정' };
 const OUT = { success: '성공', partial: '일부만', fail: '실패', skip: '안 함' };
 const OFFER = { '1': '1학기만', '2': '2학기만', both: '1·2학기', unknown: '미확인', '': '해당 없음' };
@@ -345,10 +347,10 @@ function issues(S) {
   if (S.settings.weekSem == null || S.settings.weekVac == null) push(2, '일주일 공부 가능 시간이 비어 있어요. 넣어야 재계획을 할 수 있어요.', 'set');
   const uv = S.items.filter(i => i.status === 'planned' && i.verify === '미확인');
   if (uv.length) push(1, `학교에 확인할 것이 ${uv.length}개 있어요: ${uv.map(i => i.name).join(', ')}`, 'road');
-  if (S.results.length) {
+  if (S.results.length || (S.today || []).length || S.versions.length > 1) {
     const d = S.lastBackup ? Math.round((new Date(t) - new Date(S.lastBackup)) / 864e5) : null;
-    if (d == null) push(1, '아직 백업 파일을 만들지 않았어요.', 'history');
-    else if (d > 30) push(1, `마지막 백업이 ${d}일 전이에요.`, 'history');
+    if (d == null) push(2, '기록이 이 기기에만 있어요. 보관함에서 파일로 저장해 주세요.', 'history');
+    else if (d > 30) push(2, `마지막으로 파일에 저장한 지 ${d}일 됐어요.`, 'history');
   }
   return out.sort((x, y) => y.level - x.level);
 }
@@ -710,6 +712,7 @@ function approve(S, pr) {
 function restore(S, vid) {
   const v = S.versions.find(x => x.id === vid), N = clone(S);
   N.items = clone(v.items); N.periods = clone(v.periods);
+  if (N.updates) Object.keys(N.updates).forEach(k => { if (N.updates[k] === 'done') delete N.updates[k]; }); // 되돌리면 다시 고를 수 있게
   const have = new Set(N.items.map(i => i.id));
   S.items.forEach(i => { if (!have.has(i.id) && S.results.some(r => r.itemId === i.id)) N.items.push(clone(i)); });
   N.items.forEach(i => {
@@ -727,6 +730,85 @@ function restore(S, vid) {
   return N;
 }
 
+/* ===== 보강 내용 =====
+   끝냈거나 그만둔 일, 직접 고친 값, 이미 지난 시기는 건드리지 않음. 바뀐 것만 돌려줌 */
+const UP_FIELDS = ['name', 'kind', 'period', 'deadline', 'est', 'importance', 'prereqs', 'verify', 'source', 'url', 'note'];
+function applyUpdate(S, u, first) {
+  const log = [], cur = first ? 0 : curIdx(S), t = first ? '' : todayStr();
+  const pend = first ? [] : pendingItems(S);
+  u.ops.forEach(op => {
+    if (op.add) {
+      const a = op.add, k = pIdx(S, a.period);
+      if (byId(S, a.id) || k < cur || (a.deadline && a.deadline < t)) return;
+      S.items.push(Object.assign({ credits: 0, area: '', act: 0, offer: '', seasonOk: false, earliest: '', status: 'planned', locked: false, placeholder: false, rounds: [], alt: '', deadline: '', source: '', url: '', note: '' }, clone(a), { prereqs: (a.prereqs || []).filter(q => byId(S, q)) }));
+      log.push({ id: a.id, name: a.name, type: 'add', from: '', to: pName(S, a.period), reason: a.deadline ? `새로 넣기 (${a.deadline})` : '새로 넣기' });
+      return;
+    }
+    const i = byId(S, op.ref);
+    if (!i || i.status !== 'planned' || pend.includes(i)) return;
+    const d = [], from = i.period, name = i.name;
+    Object.entries(op.set).forEach(([f, v]) => {
+      if (i[f] === v || ![].concat(op.was[f]).includes(i[f])) return;
+      if (f === 'period') {
+        const k = pIdx(S, v);
+        if (i.locked || k < cur || i.prereqs.some(q => { const r = byId(S, q); return r && r.status === 'planned' && r.period && pIdx(S, r.period) >= k; })) return;
+        d.push(`시기: ${pName(S, i.period)}에서 ${josa(pName(S, v), '으로', '로')}`);
+      } else if (f === 'deadline') d.push(`날짜: ${i.deadline || '없음'}에서 ${josa(v, '으로', '로')}`);
+      else if (f === 'importance') d.push(`중요도: ${IMP[i.importance]}에서 ${josa(IMP[v], '으로', '로')}`);
+      else if (f === 'name') d.push(`이름: ${josa(v, '으로', '로')}`);
+      else if (f === 'note') d.push('메모 새로 쓰기');
+      i[f] = v;
+    });
+    if (d.length) log.push({ id: i.id, name, type: 'edit', from: pName(S, from), to: pName(S, i.period), reason: d.join(', ') });
+  });
+  return log;
+}
+/* 아직 넣지 않았고 지금 계획에 바꿀 것이 있는 보강 내용만 */
+const offers = (S, list) => list.filter(u => !(S.updates || {})[u.id]).map(u => ({ u, log: applyUpdate(clone(S), u) })).filter(x => x.log.length);
+function takeUpdates(S, list, ids) {
+  const N = clone(S), log = [];
+  N.updates = N.updates || {};
+  list.filter(u => ids.includes(u.id)).forEach(u => { log.push(...applyUpdate(N, u)); N.updates[u.id] = 'done'; });
+  if (log.length) snapshot(N, `보강 내용 넣기: ${log.length}개`, log);
+  return N;
+}
+/* 보강 내용 파일 확인 (빈 앱은 파일로 받음) */
+function checkUpdates(o) {
+  const bad = '보강 내용 파일이 깨져 있어요.', str = (x, m) => typeof x === 'string' && x.length <= m, idOk = x => str(x, 40) && /^[\w-]+$/.test(x);
+  const val = { name: x => str(x, 80) && !!x, kind: x => str(x, 20), period: x => idOk(x), deadline: x => x === '' || /^\d{4}-\d\d-\d\d$/.test(x), est: x => Number.isFinite(x) && x >= 0 && x <= 2000, importance: x => ['req', 'core', 'opt'].includes(x), prereqs: x => Array.isArray(x) && x.every(idOk), verify: x => ['확인됨', '내가 제공', '추정', '미확인'].includes(x), source: x => str(x, 200), url: x => x === '' || (str(x, 300) && /^https:\/\//.test(x)), note: x => str(x, 400) };
+  const fields = x => x && typeof x === 'object' && Object.keys(x).every(k => UP_FIELDS.includes(k) && val[k](x[k]));
+  if (!Array.isArray(o.updates) || !o.updates.length || o.updates.length > 50) return bad;
+  for (const u of o.updates) {
+    if (!u || !idOk(u.id) || !str(u.title, 100) || !str(u.why, 300) || !Array.isArray(u.ops) || u.ops.length > 50) return bad;
+    for (const p of u.ops) {
+      if (!p) return bad;
+      if (p.add) { const { id, ...x } = p.add; if (!idOk(id) || !fields(x) || !x.name || !x.kind || !x.period || !x.importance || x.est === undefined || !x.verify) return bad; }
+      else if (!idOk(p.ref) || !fields(p.set) || !p.was || !Object.keys(p.set).every(k => k in p.was)) return bad;
+    }
+  }
+  return '';
+}
+
+/* ===== 달력 파일: 날짜가 정해진 할 일을 휴대폰이나 컴퓨터 달력에 넣음 ===== */
+function calendar(S) {
+  const t = todayStr(), e = s => String(s).replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
+  const size = c => { const n = c.codePointAt(0); return n < 128 ? 1 : n < 2048 ? 2 : n < 65536 ? 3 : 4; };
+  const fold = l => { let out = '', n = 0; for (const c of l) { const k = size(c); if (n + k > 73) { out += '\r\n '; n = 1; } out += c; n += k; } return out; };
+  const day = s => s.replace(/-/g, ''), next = s => { const d = new Date(s + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + 1); return day(d.toISOString().slice(0, 10)); };
+  const its = S.items.filter(i => i.status === 'planned' && i.period && /^\d{4}-\d\d-\d\d$/.test(i.deadline) && i.deadline >= t);
+  const stamp = new Date().toISOString().replace(/[-:]|\.\d+/g, '');
+  const L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//adaptive-roadmap//KO', 'CALSCALE:GREGORIAN'];
+  its.forEach(i => {
+    const title = `${i.rounds.length ? '시험' : '마감'}: ${i.name}`;
+    L.push('BEGIN:VEVENT', `UID:${i.id}@adaptive-roadmap`, `DTSTAMP:${stamp}`, `DTSTART;VALUE=DATE:${day(i.deadline)}`, `DTEND;VALUE=DATE:${next(i.deadline)}`, `SUMMARY:${e(title)}`);
+    if (i.note) L.push(`DESCRIPTION:${e(i.note)}`);
+    ['-P2DT15H', '-PT15H'].forEach(x => L.push('BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${e(title)}`, `TRIGGER:${x}`, 'END:VALARM')); // 3일 전과 하루 전 아침 9시
+    L.push('END:VEVENT');
+  });
+  L.push('END:VCALENDAR');
+  return { count: its.length, text: L.map(fold).join('\r\n') + '\r\n' };
+}
+
 /* 불러온 파일이 이 앱의 파일인지 확인 */
 function checkImport(o) {
   if (!o || typeof o !== 'object' || o.app !== 'adaptive-roadmap') return '이 앱에서 내보낸 파일이 아니에요.';
@@ -734,15 +816,19 @@ function checkImport(o) {
   for (const k of ['areas', 'periods', 'items', 'results', 'versions']) if (!Array.isArray(o[k])) return `파일에 ${k} 부분이 없어요.`;
   if (!o.settings || typeof o.settings !== 'object') return '파일에 설정이 없어요.';
   const str = (x, m = 400) => typeof x === 'string' && x.length <= m;
+  const idOk = x => typeof x === 'string' && /^[\w-]+$/.test(x), num = x => x == null || x === '' || Number.isFinite(+x);
+  if (!o.areas.every(a => a && idOk(a.id) && str(a.name, 60) && num(a.req) && num(a.short))) return '영역 정보가 깨져 있어요.';
+  if (!Object.entries(o.settings).every(([k, x]) => k === 'current' ? x === 'auto' || idOk(x) : num(x))) return '파일의 설정이 깨져 있어요.';
   const pid = new Set();
-  for (const p of o.periods) { if (!p || !str(p.id, 20) || !str(p.name, 60) || !['pre', 'sem1', 'sem2', 'summer', 'winter', 'after'].includes(p.type) || !/^\d{4}-\d\d-\d\d$/.test(p.start) || !/^\d{4}-\d\d-\d\d$/.test(p.end)) return '시기 정보가 깨져 있어요.'; pid.add(p.id); }
+  for (const p of o.periods) { if (!p || !idOk(p.id) || !str(p.id, 20) || !str(p.name, 60) || !['pre', 'sem1', 'sem2', 'summer', 'winter', 'after'].includes(p.type) || !/^\d{4}-\d\d-\d\d$/.test(p.start) || !/^\d{4}-\d\d-\d\d$/.test(p.end)) return '시기 정보가 깨져 있어요.'; pid.add(p.id); }
   const ids = new Set();
   for (const i of o.items) {
-    if (!i || !str(i.id, 40) || !str(i.name) || ids.has(i.id) || !Number.isFinite(+i.credits) || !Number.isFinite(+i.est) || !Array.isArray(i.prereqs) || !Array.isArray(i.rounds) || !['req', 'core', 'opt'].includes(i.importance) || !['planned', 'done', 'pool', 'hold', 'dropped'].includes(i.status) || (i.period && !pid.has(i.period))) return `항목 정보가 깨져 있어요: ${i && str(i.name) ? i.name : '알 수 없음'}`;
+    if (!i || !str(i.id, 40) || !idOk(i.id) || !str(i.name) || ids.has(i.id) || !Number.isFinite(+i.credits) || !Number.isFinite(+i.est) || !Array.isArray(i.prereqs) || !Array.isArray(i.rounds) || !['req', 'core', 'opt'].includes(i.importance) || !['planned', 'done', 'pool', 'hold', 'dropped'].includes(i.status) || (i.period && !pid.has(i.period))) return `항목 정보가 깨져 있어요: ${i && str(i.name) ? i.name : '알 수 없음'}`;
     ids.add(i.id);
   }
   for (const r of o.results) if (!r || !str(r.itemId, 40) || !OUT[r.outcome] || !Number.isFinite(+r.est)) return '결과 기록이 깨져 있어요.';
-  for (const v of o.versions) if (!v || !Array.isArray(v.items) || !Array.isArray(v.periods)) return '이력이 깨져 있어요.';
+  for (const v of o.versions) if (!v || !Array.isArray(v.items) || !Array.isArray(v.periods) || !v.items.every(i => i && idOk(i.id)) || !v.periods.every(p => p && idOk(p.id))) return '이력이 깨져 있어요.';
+  if (o.updates !== undefined && (!o.updates || typeof o.updates !== 'object' || Array.isArray(o.updates))) return '보강 기록이 깨져 있어요.';
   if (o.today !== undefined) { // 직접 적은 오늘 할 일 (없는 옛 파일도 그대로 열림)
     const tid = new Set();
     if (!Array.isArray(o.today) || o.today.length > 5000) return '오늘 할 일이 깨져 있어요.';
@@ -783,6 +869,7 @@ function summary(S) {
 const WEB = typeof PHONE_LINK !== 'undefined'; // 휴대폰용 비공개 링크로 연 경우
 const EMPTY = typeof EMPTY_APP !== 'undefined'; // 웹에 올린 빈 앱: 개인 내용 없이 시작하고, 파일을 불러와야 보임
 let saver = null; // 링크에서 파일을 내려받게 해 주는 기능 (없으면 글로 옮기기만)
+let ups = typeof UPDATES !== 'undefined' ? UPDATES : []; // 새로 넣을 수 있는 보강 내용 (빈 앱은 파일로 받음)
 const KEY = 'adaptive-roadmap:v1', UNDO = 'adaptive-roadmap:before-import';
 const $ = (q, r = document) => r.querySelector(q);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])).replace(/(\d{4})-(\d학기)/g, '$1-\u2060$2');
@@ -929,7 +1016,7 @@ function vNow() {
   const warn = x => `<li><span class="lv lv${x.level}">${['', '참고', '확인', '급함'][x.level]}</span><span class="g">${x.itemId ? `<button class="link" data-edit="${x.itemId}">${esc(x.text)}</button>` : x.tab ? `<button class="link" data-tab="${x.tab}">${esc(x.text)}</button>` : esc(x.text)}</span></li>`;
   return `<div class="head"><h2>지금은 ${esc(cur.name)}이에요</h2><p class="mut">${+cur.start.slice(0, 4)}년 ${+cur.start.slice(5, 7)}월 ${+cur.start.slice(8)}일부터 ${+cur.end.slice(0, 4)}년 ${+cur.end.slice(5, 7)}월 ${+cur.end.slice(8)}일까지</p></div>` +
   (n ? `<div class="banner w"><div><b>못 한 일이 ${n}개 있어요. 계획을 다시 짜 볼까요?</b>언제 다시 할지 앱이 자리를 찾아 줘요.</div><button class="btn pri" data-tab="replan">새 계획 보기</button></div>` : '') +
-  vToday() + stairs(a, k) +
+  upCard() + vToday() + stairs(a, k) +
   `<div class="grid two"><div class="stack">
   ${guide ? `<section class="card guide"><h3>이렇게 쓰면 돼요</h3>${steps}<button class="btn" data-act="closeguide">알겠어요</button></section>` : ''}
   ${old.length ? `<section class="card plain"><h3>지난 일, 어떻게 됐나요?</h3><ul class="list">${old.slice(0, 5).map(i => row(i, true)).join('')}</ul>${old.length > 5 ? `${more(old.slice(5), '나머지 보기')}<ul class="list">${old.slice(5).map(i => row(i, true)).join('')}</ul></details>` : ''}</section>` : ''}
@@ -951,6 +1038,19 @@ function vNow() {
   </section>
   ${iss.length ? `<section class="card"><h3>확인해 주세요</h3><ul class="list">${iss.slice(0, 3).map(warn).join('')}</ul>${iss.length > 3 ? `${more(iss.slice(3), '나머지 보기')}<ul class="list">${iss.slice(3).map(warn).join('')}</ul></details>` : ''}</section>` : ''}
   <section class="card"><h3>클로드에게 물어보기</h3><p class="sm mut" style="margin-bottom:12px">버튼을 누르고 클로드 대화창에 붙여넣으면, 지금 상황과 남은 계획을 점검받을 수 있어요. 이름, 학번, 메모는 들어가지 않아요.</p><div class="row"><button class="btn pri" data-act="copy">클로드 점검용 요약 복사</button></div></section></div></div>`;
+}
+/* 보강 내용: 고른 것만 넣고, 보관함에서 되돌릴 수 있음 */
+function upCard() {
+  const n = offers(S, ups).length;
+  return n ? `<div class="banner v"><div><b>계획에 더할 보강 내용이 ${n}가지 있어요</b>고른 것만 들어가고, 적어 둔 결과와 직접 고친 내용은 그대로예요.</div><button class="btn pri" data-act="updates">살펴보기</button></div>` : '';
+}
+function upDlg() {
+  const l = offers(S, ups);
+  if (!l.length) return toast('더할 내용이 없어요. 이미 모두 들어 있어요.');
+  openDlg(`<form data-form="updates"><h3>계획에 더할 내용</h3><p class="sm mut" style="margin-bottom:12px">넣기 싫은 것은 눌러서 빼 주세요. 넣은 뒤에도 보관함의 "예전 계획"에서 되돌릴 수 있어요.</p>
+  ${l.map(({ u, log }) => `<div class="up"><label><input type="checkbox" name="u" value="${esc(u.id)}" checked><span class="box" aria-hidden="true"></span><b>${esc(u.title)}</b></label><p class="sm">${esc(u.why)}</p><details><summary>바뀌는 것 ${log.length}개</summary><ul class="list">${log.map(c => `<li><span class="g"><b>${esc(c.name)}</b><br><span class="sm mut">${c.type === 'add' ? esc(c.to) + ' · ' : ''}${esc(c.reason)}</span></span></li>`).join('')}</ul></details></div>`).join('')}
+  <p id="err" class="sm" style="color:var(--bad);margin-top:8px" role="alert"></p>
+  <div class="acts"><button class="btn pri">고른 것 넣기</button><button type="button" class="btn" data-close>나중에</button><button type="button" class="btn" data-act="noupdates">안 고른 것은 그만 보기</button></div></form>`);
 }
 function loseDlg(id) {
   const i = byId(S, id), pick = (name, l) => `<div class="picks">${l.map(([k, t]) => `<label class="pick"><input type="radio" name="${name}" value="${k}" required><span>${t}</span></label>`).join('')}</div>`;
@@ -1061,10 +1161,10 @@ function vHistory() {
    <div class="row">${!WEB || saver ? '<button class="btn pri" data-act="export">파일로 저장하기</button>' : ''}<button class="btn" data-act="import">파일에서 불러오기</button>${und ? '<button class="btn" data-act="unimport">불러오기 전으로</button>' : ''}</div>
    <details ${WEB && !saver ? 'open' : ''}><summary>다른 기기로 옮기기</summary><p class="sm mut" style="margin-bottom:12px">컴퓨터와 휴대폰의 기록은 저절로 합쳐지지 않아요. 여기서 저장한 파일을 다른 기기로 보내고, 거기서 "파일에서 불러오기"를 누르세요. 파일이 어려우면 아래 버튼으로 글을 복사해 옮길 수도 있어요.</p><div class="row"><button class="btn" data-act="copytext">글로 복사하기</button><button class="btn" data-act="paste">글 붙여넣어 불러오기</button></div></details>
    <input type="file" id="file" accept=".json,application/json" hidden></section>
-  <div class="stack"><section class="card"><h3>예전 계획</h3>${vs.map((v, k) => `<div class="chg" style="grid-template-columns:1fr auto"><div><b>${esc(v.label)}</b> ${k ? '' : '<span class="tag req">지금 계획</span>'}<br><span class="sm mut">${dt(v.date)}</span></div>${k ? `<button class="btn" data-restore="${esc(v.id)}">되돌리기</button>` : '<span></span>'}
+  <div class="stack">${!WEB || saver ? `<section class="card"><h3>마감일을 달력에 넣기</h3><p class="sm mut" style="margin-bottom:12px">날짜가 정해진 일을 달력 파일로 만들어요. 파일을 열어 휴대폰이나 컴퓨터 달력에 넣으면 3일 전과 하루 전에 알려 줘요. 쓰는 달력이 인터넷과 연결돼 있으면 그 달력에도 저장돼요.</p><button class="btn" data-act="calendar">달력 파일 만들기</button></section>` : ''}<section class="card"><h3>예전 계획</h3>${vs.map((v, k) => `<div class="chg" style="grid-template-columns:1fr auto"><div><b>${esc(v.label)}</b> ${k ? '' : '<span class="tag req">지금 계획</span>'}<br><span class="sm mut">${dt(v.date)}</span></div>${k ? `<button class="btn" data-restore="${esc(v.id)}">되돌리기</button>` : '<span></span>'}
     ${(v.reasons || []).length ? `<details class="full"><summary>바뀐 이유 ${v.reasons.length}개</summary><ul class="list">${v.reasons.map(r => `<li><span class="g"><b>${esc(r.name)}</b> <span class="sm mut">${esc(r.from || '없음')} → ${esc(r.to || '빠짐')}</span><br><span class="sm">${esc(r.reason)}</span></span></li>`).join('')}</ul></details>` : ''}</div>`).join('')}</section>
   <section class="card"><h3>적어 둔 결과 ${S.results.length}개</h3><ul class="list">${S.results.slice().reverse().map(r => `<li><span class="g"><b>${esc(r.name)}</b> <span class="tag ${r.outcome === 'success' ? 'ok' : r.outcome === 'fail' ? 'no' : 'u'}">${OUT[r.outcome]}${r.outcome === 'partial' ? ` ${+r.progress}%` : ''}</span><br><span class="sm mut">${esc(pName(S, r.periodId))}${r.cause ? ` · ${esc(CAUSES[r.cause])}` : ''} · 계획 ${h(r.est)}시간${r.actual ? `, 실제 ${h(r.actual)}시간` : ''}</span></span></li>`).join('') || '<li class="mut">아직 기록이 없어요.</li>'}</ul></section>
-  <section class="card"><h3>설정</h3><p class="sm mut" style="margin-bottom:12px">공부 시간이나 학점 기준을 바꿀 수 있어요. 기준은 그대로 둬도 괜찮아요.</p><button class="btn" data-act="settings">설정 바꾸기</button></section></div></div>`;
+  <section class="card"><h3>설정</h3><p class="sm mut" style="margin-bottom:12px">공부 시간이나 학점 기준을 바꿀 수 있어요. 기준은 그대로 둬도 괜찮아요.</p><div class="row"><button class="btn" data-act="settings">설정 바꾸기</button>${Object.values(S.updates || {}).includes('no') ? '<button class="btn" data-act="showupdates">숨긴 보강 내용 다시 보기</button>' : ''}</div></section></div></div>`;
 }
 
 /* --- 창: 항목 수정, 설정, 확인 --- */
@@ -1134,25 +1234,35 @@ function settingsDlg() {
 
 /* --- 파일과 복사 --- */
 const backup = () => { const o = clone(S); o.lastBackup = todayStr(); return o; };
-async function download() {
-  const name = `roadmap-backup-${todayStr()}.json`, blob = new Blob([JSON.stringify(backup(), null, 1)], { type: 'application/json' });
+/* 저장하면 '공유' 또는 '파일', 못 하면 이유를 알리고 '' */
+async function saveFile(name, text, type) {
+  const blob = new Blob([text], { type });
   if (EMPTY && IOS && navigator.canShare) { // 아이폰 아이콘 앱: 공유 창에서 '파일에 저장'
-    const file = new File([blob], name, { type: 'application/json' });
+    const file = new File([blob], name, { type });
     if (navigator.canShare({ files: [file] })) {
-      try { await navigator.share({ files: [file] }); } catch (e) { return toast('저장을 마치지 않았어요. 다시 눌러 주세요.'); }
-      S.lastBackup = todayStr(); return commit('공유 창으로 내보냈어요. "파일에 저장"을 골랐는지 확인해 주세요.');
+      try { await navigator.share({ files: [file] }); return '공유'; } catch (e) { toast('저장을 마치지 않았어요. 다시 눌러 주세요.'); return ''; }
     }
   }
   if (WEB) {
     try { await saver.save({ filename: name, data: blob }); }
-    catch (e) { return toast('파일을 저장하지 못했어요. "글로 복사하기"를 써 주세요.'); }
+    catch (e) { toast(/json/.test(type) ? '파일을 저장하지 못했어요. "글로 복사하기"를 써 주세요.' : '여기서는 달력 파일을 저장하지 못했어요. 컴퓨터 파일이나 아이콘 앱에서 해 주세요.'); return ''; }
   } else {
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob); a.download = name;
     document.body.append(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 5000);
   }
-  S.lastBackup = todayStr(); commit('파일로 저장했어요. 다운로드 폴더를 확인해 주세요.');
+  return '파일';
+}
+async function download() {
+  const how = await saveFile(`roadmap-backup-${todayStr()}.json`, JSON.stringify(backup(), null, 1), 'application/json');
+  if (!how) return;
+  S.lastBackup = todayStr(); commit(how === '공유' ? '공유 창으로 내보냈어요. "파일에 저장"을 골랐는지 확인해 주세요.' : '파일로 저장했어요. 다운로드 폴더를 확인해 주세요.');
+}
+async function saveCalendar() {
+  const c = calendar(S);
+  if (!c.count) return toast('앞으로 남은 날짜가 없어요.');
+  if (await saveFile('roadmap-calendar.ics', c.text, 'text/calendar')) toast(`날짜 ${c.count}개를 담았어요. 파일을 열어 달력에 넣어 주세요.`);
 }
 async function copyText(t, done, title) {
   try { await navigator.clipboard.writeText(t); toast(done); return true; }
@@ -1168,10 +1278,19 @@ async function copyBackup() {
 function pasteDlg() {
   openDlg('<form data-form="paste"><h3>백업 글 붙여넣기</h3><p class="sm mut" style="margin-bottom:10px">다른 기기에서 "글로 복사하기"로 복사한 글을 처음부터 끝까지 붙여넣어 주세요.</p><textarea name="t" rows="8" style="width:100%" required aria-label="백업 글"></textarea><p id="err" class="sm" style="color:var(--bad);margin-top:8px" role="alert"></p><div class="acts"><button class="btn pri">불러오기</button><button type="button" class="btn" data-close>취소</button></div></form>');
 }
-async function readFile(file) { const e = importText(await file.text()); if (e) toast(e); }
+async function readFile(file) {
+  let t; try { t = await file.text(); } catch (x) { return toast('파일을 읽지 못했어요. 파일을 다운로드 폴더로 옮긴 뒤 다시 골라 주세요.'); }
+  const e = importText(t); if (e) toast(e);
+}
 function importText(t) { // 문제가 있으면 이유를 돌려줌
   let o;
   try { o = JSON.parse(t.trim()); } catch (e) { return '내용을 읽을 수 없어요. 일부가 잘렸거나 백업이 아니에요.'; }
+  if (o && o.app === 'adaptive-roadmap' && o.kind === 'updates') {
+    const x = checkUpdates(o);
+    if (x) return x;
+    if (!S) return '이 파일은 보강 내용이에요. 먼저 내 기록 파일(roadmap-backup)을 불러와 주세요.';
+    ups = o.updates; if (dlg().open) dlg().close(); tab = 'now'; render(); upDlg(); return '';
+  }
   const e = checkImport(o);
   if (e) return e;
   if (!S) { S = o; tab = 'now'; if (dlg().open) dlg().close(); commit('기록을 불러왔어요.'); scrollTo(0, 0); return ''; }
@@ -1214,7 +1333,9 @@ document.addEventListener('click', e => {
     closeguide: () => { guide = false; try { localStorage.setItem(GUIDE, '1'); } catch (x) { /* 저장소 없음 */ } render(); },
     help: () => openDlg(`<div class="in"><h3>이렇게 쓰면 돼요</h3>${steps}<p class="sm mut">잘못 눌러도 괜찮아요. 적은 결과는 취소할 수 있고, 계획은 보관함에서 되돌릴 수 있어요.</p><div class="acts"><button class="btn pri" data-close>알겠어요</button></div></div>`),
     openall: () => { openP = new Set(S.periods.map(p => p.id)); render(); },
-    copy, copytext: copyBackup, paste: pasteDlg, add: () => editDlg(null), settings: settingsDlg, export: download, import: () => $('#file').click(),
+    copy, copytext: copyBackup, paste: pasteDlg, add: () => editDlg(null), calendar: saveCalendar, updates: upDlg,
+    noupdates: () => { const off = [...document.querySelectorAll('[name=u]')].filter(x => !x.checked).map(x => x.value); if (!off.length) { $('#err').textContent = '그만 볼 것의 체크를 먼저 풀어 주세요.'; return; } S.updates = S.updates || {}; off.forEach(k => { S.updates[k] = 'no'; }); save(); render(); offers(S, ups).length ? upDlg() : dlg().close(); },
+    showupdates: () => { Object.keys(S.updates).forEach(k => { if (S.updates[k] === 'no') delete S.updates[k]; }); commit(); upDlg(); }, settings: settingsDlg, export: download, import: () => $('#file').click(),
     redecide: () => { plan.decisions = {}; render(); }, nomode: () => { plan.mode = null; render(); },
     approve: () => { const pr = cur_; const go2 = () => { S = approve(S, pr); plan = { strategy: 'min', decisions: {}, mode: null }; draft = {}; tab = 'road'; commit('새 계획으로 바꿨어요.'); scrollTo(0, 0); }; pr.ok ? go2() : ask('빠진 채로 바꿀까요?', `졸업까지 ${pr.audit.gap}학점이 모자라거나, 꼭 필요한데 자리가 없는 일이 있는 계획이에요.`, '바꾸기', go2, true); },
     unimport: () => { try { const o = JSON.parse(localStorage.getItem(UNDO)); if (o && !checkImport(o)) { S = o; localStorage.removeItem(UNDO); commit('불러오기 전으로 돌아왔어요.'); } } catch (x) { toast('되돌릴 내용이 없어요.'); } },
@@ -1251,6 +1372,11 @@ document.addEventListener('submit', e => {
     const y = scrollY; commit(out === 'success' ? '끝낸 일로 적었어요.' : '적었어요. 다시 짜기에서 새 계획을 볼 수 있어요.'); return scrollTo(0, y);
   }
   if (f.dataset.form === 'paste') { const m = importText(v.t); if (m) $('#err').textContent = m; return; }
+  if (f.dataset.form === 'updates') {
+    const ids = new FormData(f).getAll('u'); if (!ids.length) { $('#err').textContent = '넣을 것을 하나 이상 골라 주세요.'; return; }
+    const N = takeUpdates(S, ups, ids), x = checkImport(N); if (x) { $('#err').textContent = '이 내용은 지금 계획에 넣을 수 없어요.'; return; }
+    S = N; dlg().close(); commit('계획에 넣었어요. 보관함에서 되돌릴 수 있어요.'); return scrollTo(0, 0);
+  }
   if (f.dataset.form === 'edit') return saveEdit(f);
   if (f.dataset.form === 'sub') { plan.decisions[f.dataset.id] = { do: 'sub', name: v.name.trim() || '대체 항목' }; dlg().close(); return render(); }
   if (f.dataset.form === 'settings') {
@@ -1258,6 +1384,16 @@ document.addEventListener('submit', e => {
     for (const [k, x] of Object.entries(v)) S.settings[k] = k === 'current' ? x : x === '' ? (k.startsWith('week') && !k.startsWith('weeks') ? null : S.settings[k]) : +x;
     dlg().close(); commit('설정을 저장했어요.');
   }
+});
+
+/* 앱을 창 두 개로 열었을 때 옛 내용이 새 기록을 덮어쓰지 않게 맞춤 */
+addEventListener('storage', e => {
+  if (e.key !== KEY && e.key !== null) return;
+  let o = null; try { o = JSON.parse(localStorage.getItem(KEY)); } catch (x) { return; }
+  if (!o || checkImport(o)) return;
+  S = o; draft = {}; plan = { strategy: 'min', decisions: {}, mode: null };
+  if (dlg().open) dlg().close();
+  render(); toast('다른 창에서 바뀐 내용을 불러왔어요.');
 });
 
 document.querySelector('header .bar').insertAdjacentHTML('beforeend', '<button class="btn help" data-act="help">사용법</button>');
